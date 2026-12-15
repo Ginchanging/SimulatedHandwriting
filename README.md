@@ -6,6 +6,8 @@
 
 ![练习纸预览](examples/preview.png)
 
+[第五版计划](docs/V5-PLAN.md) · [笔迹引擎](docs/ENGINE.md) · [版本记录](docs/CHANGELOG.md)
+
 ## 书写与导出
 
 - 在左侧输入英文标题与正文，或者导入 UTF-8 文本。标题留空时第一行直接写正文。
