@@ -1,0 +1,14 @@
+node_modules/
+dist/
+tmp/
+.npm-cache/
+*.log
+*.tsbuildinfo
+.env*
+output/*
+!output/MoJian.html
+examples/*
+!examples/preview.png
+*.zip
+*.pdf
+*.txt
