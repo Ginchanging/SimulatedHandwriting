@@ -20,6 +20,7 @@ const sliders = [
   ['slant','右倾角度',0,15,1,'°'],
   ['weight','笔画粗细',0.7,1.65,0.05,' pt'],
   ['variation','自然程度',0,100,1,'%'],
+  ['shapeStrength','字形变化',0,100,1,'%'],
   ['rhythmStrength','书写节奏',0,100,1,'%'],
   ['pressure','笔压变化',0,100,1,'%'],
   ['links','牵丝频率',0,100,1,'%'],
@@ -67,11 +68,13 @@ export function Controls({settings,change,choose}:Props) {
     </div>
     {sliders.map(([key,label,min,max,step,unit])=>{
       if(settings.style==='classic' && (key==='pressure'||key==='links')) return null
-      if(key==='rhythmStrength' && settings.style!=='flow') return null
+      if(key==='rhythmStrength' && settings.style!=='flow' && settings.style!=='lively') return null
+      if(key==='shapeStrength' && settings.style!=='lively') return null
       const val = settings[key]
       const display = String(val)+unit
       return <label className="control-row" key={key}
-        title={key==='rhythmStrength'?'调节词距、倾斜和基线的连续变化。设为 0% 可恢复精致衡水体。':undefined}>
+        title={key==='rhythmStrength'?'调节词距、倾斜和基线的连续变化。':
+          key==='shapeStrength'?'调整笔形、长短和收笔。设为 0% 可恢复相同参数的舒展衡水体。':undefined}>
         <span>{label}</span>
         <input aria-label={label} type="range" min={min} max={max} step={step} value={val}
           style={{backgroundSize:(val-min)/(max-min)*100+'% 4px'}}

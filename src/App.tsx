@@ -37,7 +37,7 @@ export default function App() {
   const current = Math.min(index,pages.length-1)
   const empty = !(draft.title.trim()||draft.body.trim())
   const canShuffle = draft.settings.variation>0 ||
-    (draft.settings.style==='flow' && draft.settings.rhythmStrength>0)
+    (['flow','lively'].includes(draft.settings.style) && draft.settings.rhythmStrength>0)
   const count = draft.body.match(/\S+/g)?.length||0
 
   function update(patch: Partial<Draft>,key='') {

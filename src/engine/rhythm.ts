@@ -69,6 +69,41 @@ function fit(row:Row,deltas:number[],right:number) {
   }
 }
 
+// Keep the original wrap points and glyph widths. A short word gets a
+// little air when possible, and the last gap never absorbs the whole change.
+export function setMargins(row:Row,settings:Settings,right:number) {
+  const m=row.marks
+  if(row.heading || !m.length) return
+  const rng=random(m[0].seed^0x53cfe730)
+  const amount=Math.min(1.4,settings.rhythmStrength/60)*Math.min(1,settings.shapeStrength/60)
+  const start=(row.indent?0.54:1.35)*sample(rng)*amount
+  const reserve=(1.2+3.7*rng())*amount
+  const last=m[m.length-1]
+  const room=right-last.x-last.advance
+  const words=[0]
+  for(let i=1;i<m.length;i++) if(m[i].wordStart) words.push(i)
+  const spaces=words.slice(1).map((i,k)=>{
+    const short=i-words[k]<=3 || (words[k+2]??m.length)-i<=3
+    const width=m[i].x-m[i-1].x-m[i-1].advance
+    return {i,width,extra:short?width*0.054*amount:0}
+  })
+  const total=spaces.reduce((n,s)=>n+s.extra,0)
+  const available=Math.max(0,room-reserve-start)
+  const growth=total>0?Math.min(1,available/total):0
+  const widths=spaces.reduce((n,s)=>n+s.width,0)
+  const tighten=widths?Math.min(0.09*amount,Math.max(0,start+reserve-room)/widths):0
+  let offset=Math.min(start,room+widths*tighten-total*growth)
+  let next=0
+  for(let i=0;i<m.length;i++) {
+    const gap=spaces[next]
+    if(gap?.i===i) {
+      offset+=growth*gap.extra-tighten*gap.width
+      next++
+    }
+    m[i].x+=offset
+  }
+}
+
 export function createFlow(seed:number,settings:Settings,left:number,right:number) {
   const paragraphs=random(seed^0x15ebbe)
   const lineLean=signal(random(seed^0x3c561a),2,5)

@@ -72,6 +72,8 @@ textarea { border:none; resize:none; display:block; padding:0 10px 0 0; outline:
 .style-switch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:14px }
 .style-switch button { flex-direction:column; gap:3px; padding:8px 0; border:1px solid #dce4df; border-radius:9px; font-size:12px; color:#5e6a65 }
 .style-switch button svg { width:102px; max-width:94%; height:27px; color:var(--ink); stroke:none }
+.style-switch button:first-child { grid-column:1 / -1; flex-direction:row; gap:14px; padding-block:10px; font-size:13px }
+.style-switch button:first-child svg { width:124px; height:32px }
 .style-switch button:hover { background:#f4f9f6; border-color:#98bcae }
 .style-switch button[aria-pressed=true] { color:var(--accent); background:#edf7f2; border-color:#30826d; font-weight:600 }
 .style-switch button[aria-pressed=true] svg { color:var(--accent) }

@@ -58,6 +58,7 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   delete oldSettings.pressure
   delete oldSettings.links
   delete oldSettings.rhythmStrength
+  delete oldSettings.shapeStrength
   if(legacy) win.localStorage.setItem('mojian.public.v1',JSON.stringify({...example,settings:oldSettings}))
   // Execute only the local build in an isolated DOM. No external pages, network or browser.
   Function(...Object.keys(globals),js)(...Object.values(globals))
@@ -69,7 +70,7 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   assert.equal(byLabel('笔压变化').value,'65')
   assert.equal(byLabel('牵丝频率').value,'0')
   const activeHand=()=>el('.style-switch button[aria-pressed=true]').textContent
-  assert.equal(activeHand(),legacy?'精致衡水体':'舒展衡水体')
+  assert.equal(activeHand(),legacy?'精致衡水体':'灵动衡水体')
   assert.ok(byLabel('手写稿第 1 页'))
   if(legacy) {
     assert.equal(byLabel('书写节奏'),null)
@@ -82,15 +83,24 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   assert.equal(byLabel('字母大小').value,'80')
   assert.equal(byLabel('笔画粗细').value,'1.05')
   const hands=Array.from(el('.style-switch').querySelectorAll('button'))
-  assert.equal(hands.length,4)
+  assert.equal(hands.length,5)
   const choose=name=>hands.find(h=>h.textContent===name).click()
   const snapshot=()=>images.get(el('canvas')).toBuffer('image/png')
-  const flow=snapshot()
-  function changeRhythm(value) {
-    const input=byLabel('书写节奏')
+  const lively=snapshot()
+  function changeRhythm(value,label='书写节奏') {
+    const input=byLabel(label)
     Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,String(value))
     input.dispatchEvent(new win.Event('input',{bubbles:true}))
   }
+  assert.equal(byLabel('字形变化').value,'60')
+  changeRhythm(0,'字形变化')
+  await until(()=>byLabel('字形变化').getAttribute('aria-valuetext')==='0%')
+  const flow=snapshot()
+  assert.ok(!flow.equals(lively))
+  choose('舒展衡水体')
+  await until(()=>activeHand()==='舒展衡水体')
+  assert.equal(byLabel('字形变化'),null)
+  assert.ok(snapshot().equals(flow))
   changeRhythm(0)
   await until(()=>byLabel('书写节奏').getAttribute('aria-valuetext')==='0%')
   const refined=snapshot()
@@ -119,6 +129,12 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   changeRhythm(60)
   await until(()=>byLabel('书写节奏').getAttribute('aria-valuetext')==='60%')
   assert.ok(snapshot().equals(flow))
+  choose('灵动衡水体')
+  await until(()=>activeHand()==='灵动衡水体')
+  assert.equal(byLabel('字形变化').value,'0')
+  changeRhythm(60,'字形变化')
+  await until(()=>byLabel('字形变化').getAttribute('aria-valuetext')==='60%')
+  assert.ok(snapshot().equals(lively))
   assert.equal(el('#body').value,example.body)
   el('.presets button:first-child').click()
   await until(()=>el('.pager span').textContent==='1/3')
@@ -167,5 +183,5 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   await until(()=>downloads.length===3)
   assert.equal(downloads[2].data.type,'image/png')
   await until(()=>JSON.parse(win.localStorage.getItem('mojian.public.v1'))?.body==='New paragraph.\nMore text.')
-  assert.equal(JSON.parse(win.localStorage.getItem('mojian.public.v1')).settings.style,'flow')
+  assert.equal(JSON.parse(win.localStorage.getItem('mojian.public.v1')).settings.style,'lively')
 })

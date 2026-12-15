@@ -1,20 +1,20 @@
 import { alphabet } from './alphabet.ts'
-import { createFlow, type FlowPosition } from './rhythm.ts'
+import { createFlow, setMargins, type FlowPosition } from './rhythm.ts'
 import { random } from './random.ts'
 export { random } from './random.ts'
 
 import { grids } from './paper.ts'
 export { sheet, grids } from './paper.ts'
 
-export const styleNames = {flow:'舒展衡水体', refined:'精致衡水体', classic:'经典衡水体', natural:'自然手写体'}
+export const styleNames = {lively:'灵动衡水体', flow:'舒展衡水体', refined:'精致衡水体', classic:'经典衡水体', natural:'自然手写体'}
 export type Style = keyof typeof styleNames
-export const defaults = { style: 'flow' as Style, size: 100, slant: 6, weight: 1.2, variation: 65, rhythmStrength: 60, pressure: 65, links: 0, indent: 4, color: '#191b21' }
+export const defaults = { style: 'lively' as Style, size: 100, slant: 6, weight: 1.2, variation: 65, rhythmStrength: 60, shapeStrength: 60, pressure: 65, links: 0, indent: 4, color: '#191b21' }
 export const presets = {
   '标准': { size: defaults.size, weight: defaults.weight },
   '紧凑': { size: 80, weight: 1.05 },
 }
 export type Settings = typeof defaults
-type Pen = Pick<Settings,'pressure'|'links'> & {rhythmStrength?: number}
+type Pen = Pick<Settings,'pressure'|'links'> & Partial<Pick<Settings,'rhythmStrength'|'shapeStrength'>>
 export type Draft = {
   title: string, body: string, seed: number, settings: Settings,
   pens?: Partial<Record<Style,Pen>>
@@ -27,12 +27,13 @@ export function styleDefaults(style: Style): Settings {
 // Ink and connections belong to the hand. The text, seed, size and general
 // layout controls travel with the document when comparing different hands.
 export function switchStyle(draft:Draft, style:Style):Draft {
-  const {style:old,pressure,links,rhythmStrength}=draft.settings
+  const {style:old,pressure,links,rhythmStrength,shapeStrength}=draft.settings
   if (old===style) return draft
-  const pens={...draft.pens,[old]:{pressure,links,rhythmStrength}}
+  const pens={...draft.pens,[old]:{pressure,links,rhythmStrength,shapeStrength}}
   const next=pens[style] ?? styleDefaults(style)
   return {...draft,pens,settings:{...draft.settings,style,pressure:next.pressure,links:next.links,
-    rhythmStrength:next.rhythmStrength??defaults.rhythmStrength}}
+    rhythmStrength:next.rhythmStrength??defaults.rhythmStrength,
+    shapeStrength:next.shapeStrength??defaults.shapeStrength}}
 }
 
 export function restoreDraft(saved:Draft):Draft {
@@ -71,7 +72,7 @@ export function layout({title, body, seed, settings}: Draft) {
   const rng = random(seed)
   const indentRng = random(seed ^ 0x1967)
   const noise = () => (rng() * 2 - 1) * strength
-  const flow = settings.style==='flow' && settings.rhythmStrength>0
+  const flow = (settings.style==='flow'||settings.style==='lively') && settings.rhythmStrength>0
     ? createFlow(seed,settings,left,right) : undefined
 
   function append(row: Row) {
@@ -95,6 +96,8 @@ export function layout({title, body, seed, settings}: Draft) {
         for (const mark of row.marks) mark.x += offset
       }
       flow?.(row,first)
+      if(flow && settings.style==='lively' && settings.shapeStrength>0)
+        setMargins(row,settings,right)
       first=false
       append(row)
       row = { marks: [], text: '', heading, indent: 0 }

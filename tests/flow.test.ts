@@ -14,7 +14,7 @@ const lines=(pages:Page[])=>pages.map(page=>page.rows.map(row=>row.text))
 
 test('a zero rhythm setting exactly reproduces v3, including custom pen settings',()=>{
   for(const preset of Object.values(presets)){
-    const settings={...defaults,...preset,rhythmStrength:0,links:23,pressure:48}
+    const settings={...styleDefaults('flow'),...preset,rhythmStrength:0,links:23,pressure:48}
     const refined={...settings,style:'refined' as const}
     const flow=layout({...example,settings})
     const old=layout({...example,settings:refined})
@@ -25,10 +25,10 @@ test('a zero rhythm setting exactly reproduces v3, including custom pen settings
 })
 
 test('default rhythm groups nearby letters and varies spacing without changing glyphs or pagination',()=>{
-  assert.equal(defaults.style,'flow')
+  assert.equal(defaults.style,'lively')
   assert.equal(defaults.rhythmStrength,60)
   for(const preset of Object.values(presets)) {
-    const settings={...defaults,...preset}
+    const settings={...styleDefaults('flow'),...preset}
     const oldSettings={...styleDefaults('refined'),...preset}
     const old=layout({...example,settings:oldSettings}).pages
     const {pages}=layout({...example,settings})
@@ -73,7 +73,7 @@ test('tight lines, individual words and long tokens stay inside the right margin
   const body='A.\n\n'+'little letters, in tight groups. '.repeat(32)+'\n'+'thread'.repeat(120)
   for(const seed of [1,72,37292]) for(const size of [76,112]) {
     const draft={...example,seed,body}
-    const settings={...defaults,size,indent:0,variation:100}
+    const settings={...styleDefaults('flow'),size,indent:0,variation:100}
     const old=layout({...draft,settings:{...settings,style:'refined'}})
     for(const rhythmStrength of [0,30,60,100]) {
       const {pages}=layout({...draft,settings:{...settings,rhythmStrength}})
@@ -93,18 +93,19 @@ test('tight lines, individual words and long tokens stay inside the right margin
 })
 
 test('versioned drafts retain their hand and keep a separate rhythm when switching styles',()=>{
-  for(const style of ['refined','natural','classic'] as const) {
+  for(const style of ['refined','natural','classic','flow'] as const) {
     const old={...example,settings:{...styleDefaults(style),size:82,pressure:55,variation:73}}
     const saved=JSON.parse(JSON.stringify(old))
-    delete saved.settings.rhythmStrength
+    delete saved.settings.shapeStrength
+    if(style!=='flow') delete saved.settings.rhythmStrength
     const restored=restoreDraft(saved)
     assert.deepEqual(restored,old)
-    const next=switchStyle(restored,'flow')
+    const next=switchStyle(restored,'lively')
     assert.equal(next.settings.rhythmStrength,60)
     next.settings.rhythmStrength=35
     const back=switchStyle(next,style)
     assert.deepEqual(back.settings,old.settings)
-    const again=switchStyle(restoreDraft(JSON.parse(JSON.stringify(back))),'flow')
+    const again=switchStyle(restoreDraft(JSON.parse(JSON.stringify(back))),'lively')
     assert.equal(again.settings.rhythmStrength,35)
     assert.equal(again.seed,old.seed)
   }

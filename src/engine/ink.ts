@@ -110,8 +110,8 @@ export function* write(page:Page,style:Settings,selection?:ReadonlySet<Mark>):Ge
       const next=letters[i+1]
       const bridge=next && connection(letter,next,links*Math.min(1,style.variation/65))
       if ('outlines' in letter) {
-        const color=tint(tone)
-        for (const outline of letter.outlines) yield {color,outline}
+        for (const [j,outline] of letter.outlines.entries())
+          yield {color:tint(letter.tones?.[j]??tone),outline}
       } else for (const path of strokes) {
         const cross = path.length>1 && Math.abs(path.at(-1)![1]-path[0][1])<0.8 &&
           Math.abs(path.at(-1)![0]-path[0][0])>2

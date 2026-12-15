@@ -1,8 +1,9 @@
 import { alphabet } from './alphabet.ts'
 import { grids, random, type Page, type Settings } from './layout.ts'
 import { skeleton, type Letter, type Point } from './motion.ts'
+import { shapeFor, strokeLoad } from './lively.ts'
 
-export type RegularLetter = Letter & { outlines: Point[][] }
+export type RegularLetter = Letter & { outlines: Point[][], tones?:number[] }
 
 const zeroes = [
   '5.6 17.9 C-1.2 18.9 -1.7 0.3 4.6 0 C11.1 -0.3 11.9 17.8 5.2 18',
@@ -69,7 +70,7 @@ function accents(char:string, width:number, pen:number, seed:number, amount:numb
 
 // Original round caps and pen profile. The refined hand uses a restrained
 // pressure envelope at entry and exit without roughening the outline.
-function contour(path:Point[], width:number, pressure:number, phase:number, refinement?:number) {
+function contour(path:Point[], width:number, pressure:number, phase:number, refinement?:number, detail=0) {
   const upper:Point[]=[], lower:Point[]=[], head:Point[]=[], tail:Point[]=[]
   const n=path.length-1
   for(let j=0;j<=n;j++) {
@@ -87,6 +88,11 @@ function contour(path:Point[], width:number, pressure:number, phase:number, refi
       const exit=(0.29+0.06*Math.sin(phase))*Math.exp((j-n)*0.78)
       const profile=n<3?1.22:(1+bound(contact,0.08))*(1-entry-exit)
       radius=width*0.5*(1+refinement*(profile-1))
+      if(detail && n>=3) {
+        const corner=1-Math.cos(Math.atan2(y-y0,x-x0)-Math.atan2(y1-y,x1-x))
+        const turn=j>0 && j<n ? Math.min(1,corner*3) : 0
+        radius*=1+detail*(0.065*turn+0.028*Math.sin(angle)-0.13*Math.exp((j-n)*0.82))
+      }
     }
     const dx=radius*Math.sin(angle), dy=-radius*Math.cos(angle)
     upper.push([x+dx,y+dy])
@@ -106,7 +112,8 @@ export function regularRow(page:Page,index:number,style:Settings):RegularLetter[
   const row=page.rows[index]
   const [top,mid,base,bottom]=grids[page.template][index]
   const amount=style.variation/65
-  const refined=style.style==='refined'||style.style==='flow'
+  const refined=style.style!=='classic'
+  const strength=style.style==='lively'?style.shapeStrength/60:0
   const force=refined?style.pressure/65:1
   const h=Math.min((base-mid)*0.94*style.size/100,(base-top-1.55)/1.9,(bottom-base-1.05)/0.84)
   const phase=random(row.marks[0]?.seed||0)()*Math.PI*2
@@ -132,6 +139,8 @@ export function regularRow(page:Page,index:number,style:Settings):RegularLetter[
       }
       if(run && forms.length>1 && previous.form===form) form=(form+1)%forms.length
     }
+    const penShape=strength?shapeFor(row.marks,i,previous?.form,width,amount,strength,forms[form]):undefined
+    if(penShape) form=penShape.form
     // Replace part of the isolated per-letter movement with the phrase's
     // movement. Keep all original RNG draws, even at full rhythm.
     const blend=Math.min(1,flow?.strength??0)
@@ -156,13 +165,16 @@ export function regularRow(page:Page,index:number,style:Settings):RegularLetter[
     const tone=4*mark.rhythm+noise()*5
     const tip=(x:number,y:number):Point=>[mark.x+x*0.735*mark.scale+y*(height/10)*slope,baseline-y*height/10]
     const outlines:Point[][]=[]
-    const strokes=skeleton(forms[form]).map((path,pen)=>{
+    const tones=penShape?[] as number[]:undefined
+    const strokes=skeleton(penShape?.path??forms[form]).map((path,pen)=>{
       const phi=rng()*Math.PI*2
       const xBias=noise()*0.105,yBias=noise()*0.12
       const detail=refined?accents(char,width,pen,seed,amount,echo):null
       const edge=refined?Math.max(0.86,weight*0.77):0.86
       const shape=path.map((point,j):Point=>{
-        const [x,y]=detail?detail(...point,j/(path.length-1)):point
+        const t=j/(path.length-1)
+        const adjusted=detail?detail(...point,t):point
+        const [x,y]=penShape?penShape.transform(...adjusted,pen,t):adjusted
         const drift=Math.sin(j*0.43+phi)
         const u=x*0.735*mark.scale+y*(height/10)*slope+xBias+
           sway*Math.sin(y*0.37)+drift*amount*0.068
@@ -171,10 +183,13 @@ export function regularRow(page:Page,index:number,style:Settings):RegularLetter[
         return [mark.x+u,Math.max(top+edge,Math.min(bottom-edge,baseline-v))]
       })
       const w=weight*(1+noise()*0.025*force)
-      outlines.push(contour(shape,w,amount*0.055,amount?phi:0,refined?force:undefined))
+      const contact=Math.min(1.5,strength*force)
+      const load=contact?strokeLoad(shape,amount?phi:0,contact):0
+      tones?.push(tone-75*load)
+      outlines.push(contour(shape,w*(1+load),amount*0.055,amount?phi:0,refined?force:undefined,contact))
       return shape
     })
-    letters.push({mark,form,tip,weight,tone,baseline,height,strokes,outlines,join:random(seed^0x9249)()})
+    letters.push({mark,form,tip,weight,tone,baseline,height,strokes,outlines,tones,join:random(seed^0x9249)()})
   }
   return letters
 }
