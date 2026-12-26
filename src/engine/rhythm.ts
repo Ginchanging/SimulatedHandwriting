@@ -75,9 +75,10 @@ export function setMargins(row:Row,settings:Settings,right:number) {
   const m=row.marks
   if(row.heading || !m.length) return
   const rng=random(m[0].seed^0x53cfe730)
+  const authentic=settings.style==='authentic'
   const amount=Math.min(1.4,settings.rhythmStrength/60)*Math.min(1,settings.shapeStrength/60)
-  const start=(row.indent?0.54:1.35)*sample(rng)*amount
-  const reserve=(1.2+3.7*rng())*amount
+  const start=(row.indent?(authentic?1.65:0.54):(authentic?2.25:1.35))*sample(rng)*amount
+  const reserve=(authentic?1.8+5.2*rng():1.2+3.7*rng())*amount
   const last=m[m.length-1]
   const room=right-last.x-last.advance
   const words=[0]
@@ -85,14 +86,17 @@ export function setMargins(row:Row,settings:Settings,right:number) {
   const spaces=words.slice(1).map((i,k)=>{
     const short=i-words[k]<=3 || (words[k+2]??m.length)-i<=3
     const width=m[i].x-m[i-1].x-m[i-1].advance
-    return {i,width,extra:short?width*0.054*amount:0}
+    const punct=authentic && /[.,;:!?]/.test(m[i-1].char) ? width*0.09*amount : 0
+    const shortBonus=short?width*(authentic?0.015:0.054)*amount:0
+    return {i,width,extra:shortBonus+punct}
   })
   const total=spaces.reduce((n,s)=>n+s.extra,0)
   const available=Math.max(0,room-reserve-start)
   const growth=total>0?Math.min(1,available/total):0
   const widths=spaces.reduce((n,s)=>n+s.width,0)
-  const tighten=widths?Math.min(0.09*amount,Math.max(0,start+reserve-room)/widths):0
+  const tighten=widths?Math.min((authentic?0.12:0.09)*amount,Math.max(0,start+reserve-room)/widths):0
   let offset=Math.min(start,room+widths*tighten-total*growth)
+  if(authentic && !row.indent) offset=Math.max(-2.1,offset)
   let next=0
   for(let i=0;i<m.length;i++) {
     const gap=spaces[next]
@@ -143,7 +147,9 @@ export function createFlow(seed:number,settings:Settings,left:number,right:numbe
       if(mark.wordStart) {
         const space=mark.x-prev.x-prev.advance
         const punctuation=/[.,;:!?]/.test(prev.char)?0.065:0
-        const expand=0.085+0.063*loosen+0.158*wordGap+0.09*sample(rng)+punctuation
+        const expand=settings.style==='authentic'
+          ? 0.03+0.025*loosen+0.055*wordGap+0.03*sample(rng)+punctuation
+          : 0.085+0.063*loosen+0.158*wordGap+0.09*sample(rng)+punctuation
         deltas.push(space*strength*expand)
       } else {
         const bearing=(/[ilIjt]/.test(prev.char)?3.95:3.6)*0.735*prev.scale

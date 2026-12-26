@@ -25,8 +25,8 @@ test('a zero rhythm setting exactly reproduces v3, including custom pen settings
 })
 
 test('default rhythm groups nearby letters and varies spacing without changing glyphs or pagination',()=>{
-  assert.equal(defaults.style,'lively')
-  assert.equal(defaults.rhythmStrength,60)
+  assert.equal(defaults.style,'authentic')
+  assert.equal(styleDefaults('flow').rhythmStrength,60)
   for(const preset of Object.values(presets)) {
     const settings={...styleDefaults('flow'),...preset}
     const oldSettings={...styleDefaults('refined'),...preset}

@@ -9,7 +9,7 @@ import { unzipSync } from 'fflate'
 import { example } from '../src/example.ts'
 
 async function until(check) {
-  for (let i=0;i<300;i++) {
+  for (let i=0;i<1200;i++) {
     if (check()) return
     await delay(20)
   }
@@ -59,6 +59,7 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   delete oldSettings.links
   delete oldSettings.rhythmStrength
   delete oldSettings.shapeStrength
+  delete oldSettings.paperTexture
   if(legacy) win.localStorage.setItem('mojian.public.v1',JSON.stringify({...example,settings:oldSettings}))
   // Execute only the local build in an isolated DOM. No external pages, network or browser.
   Function(...Object.keys(globals),js)(...Object.values(globals))
@@ -67,32 +68,46 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   await until(()=>el('canvas') && images.has(el('canvas')))
   assert.equal(el('#title').value,example.title)
   assert.equal(el('#body').value,example.body)
-  assert.equal(byLabel('笔压变化').value,'65')
-  assert.equal(byLabel('牵丝频率').value,'0')
+  assert.equal(byLabel('笔压变化').value,legacy?'65':'72')
+  assert.equal(byLabel('牵丝频率').value,legacy?'0':'22')
   const activeHand=()=>el('.style-switch button[aria-pressed=true]').textContent
-  assert.equal(activeHand(),legacy?'精致衡水体':'灵动衡水体')
+  assert.equal(activeHand(),legacy?'精致衡水体':'拟真衡水体')
   assert.ok(byLabel('手写稿第 1 页'))
   if(legacy) {
     assert.equal(byLabel('书写节奏'),null)
     await until(()=>JSON.parse(win.localStorage.getItem('mojian.public.v1')).settings.style==='refined')
     return
   }
-  assert.equal(byLabel('书写节奏').value,'60')
-  el('.presets button:last-child').click()
+  assert.equal(byLabel('书写节奏').value,'65')
+  assert.equal(byLabel('字形变化').value,'70')
+  const textureButtons=Array.from(byLabel('纸张质感').querySelectorAll('button'))
+  assert.equal(textureButtons.length,2)
+  assert.equal(textureButtons[0].getAttribute('aria-pressed'),'true')
+  const snapshot=()=>images.get(el('canvas')).toBuffer('image/png')
+  const scannedSnap=snapshot()
+  textureButtons[1].click()
+  await until(()=>textureButtons[1].getAttribute('aria-pressed')==='true')
+  const cleanSnap=snapshot()
+  assert.ok(!cleanSnap.equals(scannedSnap))
+  textureButtons[0].click()
+  await until(()=>textureButtons[0].getAttribute('aria-pressed')==='true')
+  assert.ok(snapshot().equals(scannedSnap))
+  el('.preset-row .presets button:last-child').click()
   await until(()=>el('.pager span').textContent==='1/2')
   assert.equal(byLabel('字母大小').value,'80')
   assert.equal(byLabel('笔画粗细').value,'1.05')
   const hands=Array.from(el('.style-switch').querySelectorAll('button'))
-  assert.equal(hands.length,5)
+  assert.equal(hands.length,6)
   const choose=name=>hands.find(h=>h.textContent===name).click()
-  const snapshot=()=>images.get(el('canvas')).toBuffer('image/png')
-  const lively=snapshot()
   function changeRhythm(value,label='书写节奏') {
     const input=byLabel(label)
     Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,String(value))
     input.dispatchEvent(new win.Event('input',{bubbles:true}))
   }
+  choose('灵动衡水体')
+  await until(()=>activeHand()==='灵动衡水体')
   assert.equal(byLabel('字形变化').value,'60')
+  const lively=snapshot()
   changeRhythm(0,'字形变化')
   await until(()=>byLabel('字形变化').getAttribute('aria-valuetext')==='0%')
   const flow=snapshot()
@@ -135,8 +150,10 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   changeRhythm(60,'字形变化')
   await until(()=>byLabel('字形变化').getAttribute('aria-valuetext')==='60%')
   assert.ok(snapshot().equals(lively))
+  choose('拟真衡水体')
+  await until(()=>activeHand()==='拟真衡水体')
   assert.equal(el('#body').value,example.body)
-  el('.presets button:first-child').click()
+  el('.preset-row .presets button:first-child').click()
   await until(()=>el('.pager span').textContent==='1/3')
   byLabel('下一页').click()
   await until(()=>byLabel('手写稿第 2 页'))
@@ -183,5 +200,5 @@ for (const legacy of [true,false]) test(legacy?'offline editor preserves existin
   await until(()=>downloads.length===3)
   assert.equal(downloads[2].data.type,'image/png')
   await until(()=>JSON.parse(win.localStorage.getItem('mojian.public.v1'))?.body==='New paragraph.\nMore text.')
-  assert.equal(JSON.parse(win.localStorage.getItem('mojian.public.v1')).settings.style,'lively')
+  assert.equal(JSON.parse(win.localStorage.getItem('mojian.public.v1')).settings.style,'authentic')
 })

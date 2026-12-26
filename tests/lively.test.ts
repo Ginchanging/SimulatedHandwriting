@@ -1,11 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {example} from '../src/example.ts'
-import {defaults, layout, left, right, presets, type Settings} from '../src/engine/layout.ts'
+import {layout, left, right, presets, styleDefaults, type Settings} from '../src/engine/layout.ts'
 import {livelyForms} from '../src/engine/livelyForms.ts'
 import {regularRow, type RegularLetter} from '../src/engine/regular.ts'
 import {skeleton} from '../src/engine/motion.ts'
 import {write} from '../src/engine/ink.ts'
+
+const livelyDefaults = styleDefaults('lively')
 
 function sample(body:string, settings:Settings) {
   const {pages}=layout({title:'',body,seed:3546,settings})
@@ -31,10 +33,10 @@ test('the variant bank has distinct, drawable centerlines for every Latin letter
 })
 
 test('shape at zero reproduces every v4 mark, outline, link and ink color',()=>{
-  assert.equal(defaults.style,'lively')
-  assert.equal(defaults.shapeStrength,60)
+  assert.equal(livelyDefaults.style,'lively')
+  assert.equal(livelyDefaults.shapeStrength,60)
   for(const preset of Object.values(presets)) {
-    const settings={...defaults,...preset,links:36,pressure:71,shapeStrength:0}
+    const settings={...livelyDefaults,...preset,links:36,pressure:71,shapeStrength:0}
     const old={...settings,style:'flow' as const}
     const draft=layout({...example,settings})
     const v4=layout({...example,settings:old})
@@ -47,7 +49,7 @@ test('shape at zero reproduces every v4 mark, outline, link and ink color',()=>{
 test('visible ascenders and descenders are in proportion to the body of the word',()=>{
   const text='the to go yellow '.repeat(56)
   for(const preset of Object.values(presets)) {
-    const settings={...defaults,...preset}
+    const settings={...livelyDefaults,...preset}
     const letters=sample(text,settings)
     const v4=sample(text,{...settings,style:'flow'})
     const ratios=(pair:string)=>letters.flatMap((g,i)=>g.mark.char+letters[i+1]?.mark.char===pair &&
@@ -67,17 +69,17 @@ test('visible ascenders and descenders are in proportion to the body of the word
 })
 
 test('doubled glyphs alternate and the crossbar receives less ink than the stem',()=>{
-  const letters=sample('ll oo ee gg ff ss 0000 '.repeat(12),defaults)
+  const letters=sample('ll oo ee gg ff ss 0000 '.repeat(12),livelyDefaults)
   let pairs=0
   for(const [i,g] of letters.entries()) if(i && !g.mark.wordStart) {
     assert.notEqual(g.form,letters[i-1].form)
     pairs++
   }
   assert.equal(pairs,108)
-  const bars=sample('t '.repeat(48),defaults)
+  const bars=sample('t '.repeat(48),livelyDefaults)
   const difference=bars.map(g=>g.tones![1]-g.tones![0])
   assert.ok(median(difference)>4)
-  assert.ok(sample('t t t',{...defaults,pressure:0}).every(g=>g.tones![1]===g.tones![0]))
+  assert.ok(sample('t t t',{...livelyDefaults,pressure:0}).every(g=>g.tones![1]===g.tones![0]))
 })
 
 test('extra room on a short line goes to gaps beside short words',()=>{
@@ -89,7 +91,7 @@ test('extra room on a short line goes to gaps beside short words',()=>{
       return [mark.x-prev.x-prev.advance]
     })
   }
-  const old=spaces({...defaults,style:'flow'}), current=spaces(defaults)
+  const old=spaces({...livelyDefaults,style:'flow'}), current=spaces(livelyDefaults)
   assert.equal(current.length,3)
   assert.ok(current[0]>old[0] && current[1]>old[1])
   assert.ok(Math.abs(current[2]-old[2])<1e-7)
@@ -98,7 +100,7 @@ test('extra room on a short line goes to gaps beside short words',()=>{
 test('variable starts and short-word spacing preserve line breaks and margins',()=>{
   const body='In a moment we will go. '.repeat(90)+'\n'+'midnight'.repeat(150)
   for(const size of [76,112]) for(const seed of [42,1056]) {
-    const base={...defaults,size,indent:0,variation:100}
+    const base={...livelyDefaults,size,indent:0,variation:100}
     const draft={title:'A stroll',body,seed}
     const old=layout({...draft,settings:{...base,style:'flow'}})
     for(const strength of [1,60,100]) {

@@ -37,7 +37,7 @@ export default function App() {
   const current = Math.min(index,pages.length-1)
   const empty = !(draft.title.trim()||draft.body.trim())
   const canShuffle = draft.settings.variation>0 ||
-    (['flow','lively'].includes(draft.settings.style) && draft.settings.rhythmStrength>0)
+    (['authentic','flow','lively'].includes(draft.settings.style) && draft.settings.rhythmStrength>0)
   const count = draft.body.match(/\S+/g)?.length||0
 
   function update(patch: Partial<Draft>,key='') {
@@ -156,7 +156,7 @@ export default function App() {
         <Controls settings={draft.settings}
           choose={style=>{if(style!==draft.settings.style) update(switchStyle(draft,style))}}
           change={settings=>update({settings},Object.keys(settings).find(k=>settings[k as keyof typeof settings]!==draft.settings[k as keyof typeof settings]))}/>
-        <div className="paper-info"><FileText size={16}/>{styleNames[draft.settings.style]}<span>·</span>四线三格<span>·</span>A4</div>
+        <div className="paper-info"><FileText size={16}/>{styleNames[draft.settings.style]}<span>·</span>{draft.settings.paperTexture==='scanned'?'扫描质感':'纯净打印'}<span>·</span>四线三格<span>·</span>A4</div>
       </aside>
       <Preview pages={pages} settings={draft.settings} index={current} change={setIndex}/>
     </main>
